@@ -401,7 +401,7 @@ class JSONDecoder(object):
         self.parse_float = parse_float or float
         self.parse_int = parse_int or bounded_int
         self.parse_constant = parse_constant or (
-            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
+            allow_nan and _CONSTANTS.__getitem__ or None)
         self.strict = strict
         self.allow_duplicate_keys = allow_duplicate_keys
         self.max_nesting_depth = max_nesting_depth

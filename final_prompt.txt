@@ -1,0 +1,68 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: simplejson/simplejson
+- Local repo: /tmp/bugbash_feature-add-05f841dc_claude-opus-4.6_utt2hem2/repo  (read & edit files here)
+- Docker container: bugbash-b26f2e16  (test here, repo mounted at /repo)
+
+## Problem Statement
+After upgrading to the latest version of simplejson, my application is suddenly accepting NaN, Infinity, and -Infinity as valid JSON values, even though I never enabled that behavior.
+
+Previously, `simplejson.loads('NaN')` would raise a ValueError, which is the correct behavior according to the JSON specification. Now it silently returns `nan` (a Python float). Same thing happens with `Infinity` and `-Infinity`.
+
+I also tried explicitly passing `allow_nan=False` to `loads()`, which should definitely reject these values, but it still parses them without any error.
+
+This is a pretty serious issue for us because we rely on the strict default behavior to validate incoming JSON data from external APIs. We don't want non-standard float values sneaking into our data pipeline.
+
+I thought maybe it was some kind of configuration caching issue, so I tried creating a fresh `JSONDecoder()` instance with no arguments and calling `decode('NaN')` on it, and that also returns `nan` instead of raising an error.
+
+To reproduce:
+```python
+import simplejson as json
+
+# This should raise ValueError but doesn't anymore
+result = json.loads('NaN')
+print(result)  # prints: nan
+
+# This should also raise ValueError but doesn't
+result = json.loads('Infinity', allow_nan=False)
+print(result)  # prints: inf
+```
+
+I'm running Python 3.11 on Linux. I wonder if this is related to some recent changes to the decoder? It feels like some internal flag got flipped somewhere. Maybe a dependency update changed something?
+
+The behavior with `allow_nan=True` seems fine - it correctly accepts NaN/Infinity in that case, which is expected. It's just that the default (reject) behavior is completely broken.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-b26f2e16 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-05f841dc_claude-opus-4.6_utt2hem2/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-b26f2e16 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-05f841dc_claude-opus-4.6_utt2hem2/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-05f841dc_claude-opus-4.6_utt2hem2/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-b26f2e16 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-05f841dc_claude-opus-4.6_utt2hem2/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-05f841dc_claude-opus-4.6_utt2hem2/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.

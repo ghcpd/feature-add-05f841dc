@@ -1,0 +1,1407 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `74c905c8-80fc-4e56-a863-63fc220d474b`  
+> - **Started:** 4/13/2026, 5:48:50 AM  
+> - **Duration:** 1m 27s  
+> - **Exported:** 4/13/2026, 5:50:18 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_1368a878.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 5s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_1368a878.txt.**
+
+/tmp/prompt_1368a878.txt
+
+<details>
+<summary>69 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: simplejson/simplejson
+7. - Local repo: /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo  (read & edit files here)
+8. - Docker container: bugbash-5084c3d9  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. After upgrading to the latest version of simplejson, my application is suddenly accepting NaN, Infinity, and -Infinity as valid JSON values, even though I never enabled that behavior.
+12. 
+13. Previously, `simplejson.loads('NaN')` would raise a ValueError, which is the correct behavior according to the JSON specification. Now it silently returns `nan` (a Python float). Same thing happens with `Infinity` and `-Infinity`.
+14. 
+15. I also tried explicitly passing `allow_nan=False` to `loads()`, which should definitely reject these values, but it still parses them without any error.
+16. 
+17. This is a pretty serious issue for us because we rely on the strict default behavior to validate incoming JSON data from external APIs. We don't want non-standard float values sneaking into our data pipeline.
+18. 
+19. I thought maybe it was some kind of configuration caching issue, so I tried creating a fresh `JSONDecoder()` instance with no arguments and calling `decode('NaN')` on it, and that also returns `nan` instead of raising an error.
+20. 
+21. To reproduce:
+22. ```python
+23. import simplejson as json
+24. 
+25. # This should raise ValueError but doesn't anymore
+26. result = json.loads('NaN')
+27. print(result)  # prints: nan
+28. 
+29. # This should also raise ValueError but doesn't
+30. result = json.loads('Infinity', allow_nan=False)
+31. print(result)  # prints: inf
+32. ```
+33. 
+34. I'm running Python 3.11 on Linux. I wonder if this is related to some recent changes to the decoder? It feels like some internal flag got flipped somewhere. Maybe a dependency update changed something?
+35. 
+36. The behavior with `allow_nan=True` seems fine - it correctly accepts NaN/Infinity in that case, which is expected. It's just that the default (reject) behavior is completely broken.
+37. 
+38. ## Setup (if needed)
+39. ```bash
+40. docker exec bugbash-5084c3d9 bash -c "cd /repo && pip install -e ."
+41. ```
+42. 
+43. ## Testing
+44. Files are bind-mounted — edits in /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo are immediately visible
+45. in the container. No sync step is needed.
+46. ```bash
+47. docker exec bugbash-5084c3d9 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs"
+48. ```
+49. 
+50. ## Workflow
+51. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo.
+52. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+53. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+54.    - The test should FAIL on the current code and PASS after your fix.
+55.    - Run the test to confirm it fails.
+56. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo.
+57. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+58.    docker exec bugbash-5084c3d9 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs"
+59. 6. **Iterate** until all tests pass.
+60. 7. **Remove Your Verification Test**: Revert ALL test changes.
+61.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo to revert each test file.
+62. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && git diff` to output the final patch
+63.    (bug fix only, no test additions).
+64. 
+65. IMPORTANT:
+66. - Only modify files necessary to fix the bug.
+67. - The verification test is for development only — remove it before the final patch.
+68. - Ensure ALL existing tests still pass.
+69.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 5s</sub>
+
+### ✅ `sql`
+
+**Create task todo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Create task todo",
+  "query": "INSERT INTO todos (id, title, description, status) VALUES ('read-task', 'Read external instructions', 'Open /tmp/prompt_1368a878.txt and determine the requested repository change, then implement and verify it.', 'in_progress') ON CONFLICT(id) DO UPDATE SET status='in_progress';"
+}
+```
+
+</details>
+
+```
+1 row(s) inserted. Last inserted row ID: 1.
+```
+
+
+---
+
+<sub>⏱️ 14s</sub>
+
+### 💬 Copilot
+
+I’ve got the bug isolated and I’m tracing the decoder path now. Next I’m confirming the regression with a focused failing test and patching the strict-default behavior.
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "allow_nan|NaN|Infinity|parse_constant",
+  "path": "/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson",
+  "output_mode": "content",
+  "glob": "**/*.{py,c,h}",
+  "-n": true,
+  "head_limit": 300
+}
+```
+
+</details>
+
+<details>
+<summary>120 lines</summary>
+
+```
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:146:                 check_circular=True, allow_nan=False, sort_keys=False,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:167:        If allow_nan is true (default: False), then out of range float
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:169:        their JavaScript equivalents (NaN, Infinity, -Infinity)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:230:        this will override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:237:        self.allow_nan = allow_nan
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:333:        def floatstr(o, allow_nan=self.allow_nan, ignore_nan=self.ignore_nan,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:340:                text = 'NaN'
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:342:                text = 'Infinity'
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:344:                text = '-Infinity'
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:353:            elif not allow_nan:
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/encoder.py:367:                self.skipkeys, self.allow_nan, key_memo, self.use_decimal,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:159:         allow_nan=False, cls=None, indent=None, separators=None,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:176:    If *allow_nan* is true (default: ``False``), then out of range ``float``
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:178:    their JavaScript equivalents (``NaN``, ``Infinity``, ``-Infinity``)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:237:    override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:247:        check_circular and not allow_nan and
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:261:            check_circular=check_circular, allow_nan=allow_nan, indent=indent,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:281:          allow_nan=False, cls=None, indent=None, separators=None,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:301:    If *allow_nan* is true (default: ``False``), then out of range ``float``
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:303:    their JavaScript equivalents (``NaN``, ``Infinity``, ``-Infinity``)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:363:    override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:373:        check_circular and not allow_nan and
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:387:        check_circular=check_circular, allow_nan=allow_nan, indent=indent,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:406:        parse_int=None, parse_constant=None, object_pairs_hook=None,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:407:        use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:440:    *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:441:    accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:442:    and enable the use of the deprecated *parse_constant*.
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:447:    *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:448:    called with one of the following strings: ``'-Infinity'``,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:449:    ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:471:        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:472:        use_decimal=use_decimal, allow_nan=allow_nan,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:479:        parse_int=None, parse_constant=None, object_pairs_hook=None,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:480:        use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:513:    *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:514:    accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:515:    and enable the use of the deprecated *parse_constant*.
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:520:    *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:521:    called with one of the following strings: ``'-Infinity'``,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:522:    ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:543:            parse_constant is None and object_pairs_hook is None
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:544:            and not use_decimal and not allow_nan
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:559:    if parse_constant is not None:
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:560:        kw['parse_constant'] = parse_constant
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:565:    if allow_nan:
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py:566:        kw['allow_nan'] = True
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:94:static PyObject *JSON_Infinity = NULL;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:95:static PyObject *JSON_NegInfinity = NULL;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:96:static PyObject *JSON_NaN = NULL;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:158:    PyObject *parse_constant;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:169:    {"parse_constant", T_OBJECT, offsetof(PyScannerObject, parse_constant), READONLY, "parse_constant"},
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1367:    Py_VISIT(s->parse_constant);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1384:    Py_CLEAR(s->parse_constant);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1882:_parse_constant(PyScannerObject *s, PyObject *pystr, PyObject *constant, Py_ssize_t idx, Py_ssize_t *next_idx_ptr)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1886:        ("NaN", "Infinity", "-Infinity").
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1891:    Returns the result of parse_constant
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1894:    if (s->parse_constant == Py_None) {
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1899:    /* rval = parse_constant(constant) */
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:1900:    rval = PyObject_CallOneArg(s->parse_constant, constant);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2199:            /* NaN */
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2201:                rval = _parse_constant(s, pystr, JSON_NaN, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2207:            /* Infinity */
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2209:                rval = _parse_constant(s, pystr, JSON_Infinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2215:            /* -Infinity */
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2217:                rval = _parse_constant(s, pystr, JSON_NegInfinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2316:            /* NaN */
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2320:                rval = _parse_constant(s, pystr, JSON_NaN, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2326:            /* Infinity */
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2335:                rval = _parse_constant(s, pystr, JSON_Infinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2341:            /* -Infinity */
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2351:                rval = _parse_constant(s, pystr, JSON_NegInfinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2485:    s->parse_constant = PyObject_GetAttrString(ctx, "parse_constant");
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2486:    if (s->parse_constant == NULL)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2553:        "allow_nan",
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2569:    PyObject *item_separator, *sort_keys, *skipkeys, *allow_nan, *key_memo;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2577:        &sort_keys, &skipkeys, &allow_nan, &key_memo, &use_decimal,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2622:    is_true = PyObject_IsTrue(allow_nan);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2775:            Py_INCREF(JSON_Infinity);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2776:            return JSON_Infinity;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2779:            Py_INCREF(JSON_NegInfinity);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2780:            return JSON_NegInfinity;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2783:            Py_INCREF(JSON_NaN);
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:2784:            return JSON_NaN;
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:3377:    JSON_NaN = JSON_InternFromString("NaN");
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:3378:    if (JSON_NaN == NULL)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:3380:    JSON_Infinity = JSON_InternFromString("Infinity");
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:3381:    if (JSON_Infinity == NULL)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:3383:    JSON_NegInfinity = JSON_InternFromString("-Infinity");
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/_speedups.c:3384:    if (JSON_NegInfinity == NULL)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/scanner.py:33:    parse_constant = context.parse_constant
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/scanner.py:86:        elif parse_constant and nextchar == 'N' and string[idx:idx + 3] == 'NaN':
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/scanner.py:87:            return parse_constant('NaN'), idx + 3
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/scanner.py:88:        elif parse_constant and nextchar == 'I' and string[idx:idx + 8] == 'Infinity':
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/scanner.py:89:            return parse_constant('Infinity'), idx + 8
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/scanner.py:90:        elif parse_constant and nextchar == '-' and string[idx:idx + 9] == '-Infinity':
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/scanner.py:91:            return parse_constant('-Infinity'), idx + 9
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:36:NaN, PosInf, NegInf = _floatconstants()
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:39:    '-Infinity': NegInf,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:40:    'Infinity': PosInf,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:41:    'NaN': NaN,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:325:    When allow_nan=True, it also understands
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:326:    ``NaN``, ``Infinity``, and ``-Infinity`` as
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:332:            parse_int=None, parse_constant=None, strict=True,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:333:            object_pairs_hook=None, allow_nan=False,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:368:        *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:369:        accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:371:        *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:372:        called with one of the following strings: ``'-Infinity'``,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:373:        ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py:403:        self.parse_constant = parse_constant or (
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_speedups.py:93:        self.assertRaises(ZeroDivisionError, test, 'allow_nan')
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:6:from simplejson.decoder import NaN, PosInf, NegInf
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:11:            self.assertEqual(json.loads(json.dumps(inf, allow_nan=True), allow_nan=True), inf)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:13:        nan = json.loads(json.dumps(NaN, allow_nan=True), allow_nan=True)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:17:        for f in (PosInf, NegInf, NaN):
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:21:        for f in (PosInf, NegInf, NaN):
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:22:            self.assertRaises(ValueError, json.dumps, f, allow_nan=False)
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:23:        for s in ('Infinity', '-Infinity', 'NaN'):
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py:24:            self.assertRaises(ValueError, json.loads, s, allow_nan=False)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 14s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py.**
+
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py
+
+<details>
+<summary>453 lines</summary>
+
+```
+1. """Implementation of JSONDecoder
+2. """
+3. from __future__ import absolute_import
+4. import re
+5. import sys
+6. import struct
+7. from .compat import PY3, unichr, is_gil_enabled
+8. from .scanner import make_scanner, JSONDecodeError
+9. 
+10. 
+11. def _import_c_scanstring():
+12.     if not is_gil_enabled():
+13.         return None
+14.     try:
+15.         from ._speedups import scanstring
+16.         return scanstring
+17.     except ImportError:
+18.         return None
+19. c_scanstring = _import_c_scanstring()
+20. 
+21. # NOTE (3.1.0): JSONDecodeError may still be imported from this module for
+22. # compatibility, but it was never in the __all__
+23. __all__ = ['JSONDecoder']
+24. 
+25. FLAGS = re.VERBOSE | re.MULTILINE | re.DOTALL
+26. 
+27. def _floatconstants():
+28.     if sys.version_info < (2, 6):
+29.         _BYTES = '7FF80000000000007FF0000000000000'.decode('hex')
+30.         nan, inf = struct.unpack('>dd', _BYTES)
+31.     else:
+32.         nan = float('nan')
+33.         inf = float('inf')
+34.     return nan, inf, -inf
+35. 
+36. NaN, PosInf, NegInf = _floatconstants()
+37. 
+38. _CONSTANTS = {
+39.     '-Infinity': NegInf,
+40.     'Infinity': PosInf,
+41.     'NaN': NaN,
+42. }
+43. 
+44. STRINGCHUNK = re.compile(r'(.*?)(["\\\x00-\x1f])', FLAGS)
+45. BACKSLASH = {
+46.     '"': u'"', '\\': u'\\', '/': u'/',
+47.     'b': u'\b', 'f': u'\f', 'n': u'\n', 'r': u'\r', 't': u'\t',
+48. }
+49. 
+50. DEFAULT_ENCODING = "utf-8"
+51. 
+52. if hasattr(sys, 'get_int_max_str_digits'):
+53.     bounded_int = int
+54. else:
+55.     def bounded_int(s, INT_MAX_STR_DIGITS=4300):
+56.         """Backport of the integer string length conversion limitation
+57. 
+58.         https://docs.python.org/3/library/stdtypes.html#int-max-str-digits
+59.         """
+60.         if len(s) > INT_MAX_STR_DIGITS:
+61.             raise ValueError("Exceeds the limit (%s) for integer string conversion: value has %s digits" % (INT_MAX_STR_DIGITS, len(s)))
+62.         return int(s)
+63. 
+64. 
+65. def scan_four_digit_hex(s, end, _m=re.compile(r'^[0-9a-fA-F]{4}$').match):
+66.     """Scan a four digit hex number from s[end:end + 4]
+67.     """
+68.     msg = "Invalid \\uXXXX escape sequence"
+69.     esc = s[end:end + 4]
+70.     if not _m(esc):
+71.         raise JSONDecodeError(msg, s, end - 2)
+72.     try:
+73.         return int(esc, 16), end + 4
+74.     except ValueError:
+75.         raise JSONDecodeError(msg, s, end - 2)
+76. 
+77. def py_scanstring(s, end, encoding=None, strict=True,
+78.         _b=BACKSLASH, _m=STRINGCHUNK.match, _join=u''.join,
+79.         _PY3=PY3, _maxunicode=sys.maxunicode,
+80.         _scan_four_digit_hex=scan_four_digit_hex):
+81.     """Scan the string s for a JSON string. End is the index of the
+82.     character in s after the quote that started the JSON string.
+83.     Unescapes all valid JSON string escape sequences and raises ValueError
+84.     on attempt to decode an invalid string. If strict is False then literal
+85.     control characters are allowed in the string.
+86. 
+87.     Returns a tuple of the decoded string and the index of the character in s
+88.     after the end quote."""
+89.     if encoding is None:
+90.         encoding = DEFAULT_ENCODING
+91.     chunks = []
+92.     _append = chunks.append
+93.     begin = end - 1
+94.     while 1:
+95.         chunk = _m(s, end)
+96.         if chunk is None:
+97.             raise JSONDecodeError(
+98.                 "Unterminated string starting at", s, begin)
+99.         prev_end = end
+100.         end = chunk.end()
+101.         content, terminator = chunk.groups()
+102.         # Content is contains zero or more unescaped string characters
+103.         if content:
+104.             if not _PY3 and not isinstance(content, unicode):
+105.                 content = unicode(content, encoding)
+106.             _append(content)
+107.         # Terminator is the end of string, a literal control character,
+108.         # or a backslash denoting that an escape sequence follows
+109.         if terminator == '"':
+110.             break
+111.         elif terminator != '\\':
+112.             if strict:
+113.                 msg = "Invalid control character %r at"
+114.                 raise JSONDecodeError(msg, s, prev_end)
+115.             else:
+116.                 _append(terminator)
+117.                 continue
+118.         try:
+119.             esc = s[end]
+120.         except IndexError:
+121.             raise JSONDecodeError(
+122.                 "Unterminated string starting at", s, begin)
+123.         # If not a unicode escape sequence, must be in the lookup table
+124.         if esc != 'u':
+125.             try:
+126.                 char = _b[esc]
+127.             except KeyError:
+128.                 msg = "Invalid \\X escape sequence %r"
+129.                 raise JSONDecodeError(msg, s, end)
+130.             end += 1
+131.         else:
+132.             # Unicode escape sequence
+133.             uni, end = _scan_four_digit_hex(s, end + 1)
+134.             # Check for surrogate pair on UCS-4 systems
+135.             # Note that this will join high/low surrogate pairs
+136.             # but will also pass unpaired surrogates through
+137.             if (_maxunicode > 65535 and
+138.                 uni & 0xfc00 == 0xd800 and
+139.                 s[end:end + 2] == '\\u'):
+140.                 uni2, end2 = _scan_four_digit_hex(s, end + 2)
+141.                 if uni2 & 0xfc00 == 0xdc00:
+142.                     uni = 0x10000 + (((uni - 0xd800) << 10) |
+143.                                         (uni2 - 0xdc00))
+144.                     end = end2
+145.             char = unichr(uni)
+146.         # Append the unescaped character
+147.         _append(char)
+148.     return _join(chunks), end
+149. 
+150. 
+151. # Use speedup if available
+152. scanstring = c_scanstring or py_scanstring
+153. 
+154. WHITESPACE = re.compile(r'[ \t\n\r]*', FLAGS)
+155. WHITESPACE_STR = ' \t\n\r'
+156. 
+157. def JSONObject(state, encoding, strict, scan_once, object_hook,
+158.         object_pairs_hook, memo=None, allow_duplicate_keys=True,
+159.         key_filter=None,
+160.         _w=WHITESPACE.match, _ws=WHITESPACE_STR):
+161.     (s, end) = state
+162.     # Backwards compatibility
+163.     if memo is None:
+164.         memo = {}
+165.     memo_get = memo.setdefault
+166.     pairs = []
+167.     # Track seen keys for duplicate detection
+168.     seen_keys = set() if not allow_duplicate_keys else None
+169.     # Use a slice to prevent IndexError from being raised, the following
+170.     # check will raise a more specific ValueError if the string is empty
+171.     nextchar = s[end:end + 1]
+172.     # Normally we expect nextchar == '"'
+173.     if nextchar != '"':
+174.         if nextchar in _ws:
+175.             end = _w(s, end).end()
+176.             nextchar = s[end:end + 1]
+177.         # Trivial empty object
+178.         if nextchar == '}':
+179.             if object_pairs_hook is not None:
+180.                 result = object_pairs_hook(pairs)
+181.                 return result, end + 1
+182.             pairs = {}
+183.             if object_hook is not None:
+184.                 pairs = object_hook(pairs)
+185.             return pairs, end + 1
+186.         elif nextchar != '"':
+187.             raise JSONDecodeError(
+188.                 "Expecting property name enclosed in double quotes or '}'",
+189.                 s, end)
+190.     end += 1
+191.     while True:
+192.         key, end = scanstring(s, end, encoding, strict)
+193.         key = memo_get(key, key)
+194. 
+195.         # Check for duplicate keys when strict mode is enabled
+196.         if seen_keys is not None:
+197.             if key in seen_keys:
+198.                 raise JSONDecodeError(
+199.                     "Duplicate key %r" % (key,), s, end)
+200.             seen_keys.add(key)
+201. 
+202.         # To skip some function call overhead we optimize the fast paths where
+203.         # the JSON key separator is ": " or just ":".
+204.         if s[end:end + 1] != ':':
+205.             end = _w(s, end).end()
+206.             if s[end:end + 1] != ':':
+207.                 raise JSONDecodeError("Expecting ':' delimiter", s, end)
+208. 
+209.         end += 1
+210. 
+211.         try:
+212.             if s[end] in _ws:
+213.                 end += 1
+214.                 if s[end] in _ws:
+215.                     end = _w(s, end + 1).end()
+216.         except IndexError:
+217.             pass
+218. 
+219.         value, end = scan_once(s, end)
+220.         # Apply key_filter: only include the pair if the filter accepts the key
+221.         if key_filter is None or key_filter(key):
+222.             pairs.append((key, value))
+223. 
+224.         try:
+225.             nextchar = s[end]
+226.             if nextchar in _ws:
+227.                 end = _w(s, end + 1).end()
+228.                 nextchar = s[end]
+229.         except IndexError:
+230.             nextchar = ''
+231.         end += 1
+232. 
+233.         if nextchar == '}':
+234.             break
+235.         elif nextchar != ',':
+236.             raise JSONDecodeError("Expecting ',' delimiter or '}'", s, end - 1)
+237. 
+238.         try:
+239.             nextchar = s[end]
+240.             if nextchar in _ws:
+241.                 end += 1
+242.                 nextchar = s[end]
+243.                 if nextchar in _ws:
+244.                     end = _w(s, end + 1).end()
+245.                     nextchar = s[end]
+246.         except IndexError:
+247.             nextchar = ''
+248. 
+249.         end += 1
+250.         if nextchar != '"':
+251.             raise JSONDecodeError(
+252.                 "Expecting property name enclosed in double quotes",
+253.                 s, end - 1)
+254. 
+255.     if object_pairs_hook is not None:
+256.         result = object_pairs_hook(pairs)
+257.         return result, end
+258.     pairs = dict(pairs)
+259.     if object_hook is not None:
+260.         pairs = object_hook(pairs)
+261.     return pairs, end
+262. 
+263. def JSONArray(state, scan_once, max_nesting_depth=None, _current_depth=0,
+264.         _w=WHITESPACE.match, _ws=WHITESPACE_STR):
+265.     (s, end) = state
+266.     values = []
+267.     nextchar = s[end:end + 1]
+268.     if nextchar in _ws:
+269.         end = _w(s, end + 1).end()
+270.         nextchar = s[end:end + 1]
+271.     # Look-ahead for trivial empty array
+272.     if nextchar == ']':
+273.         return values, end + 1
+274.     elif nextchar == '':
+275.         raise JSONDecodeError("Expecting value or ']'", s, end)
+276.     _append = values.append
+277.     while True:
+278.         value, end = scan_once(s, end)
+279.         _append(value)
+280.         nextchar = s[end:end + 1]
+281.         if nextchar in _ws:
+282.             end = _w(s, end + 1).end()
+283.             nextchar = s[end:end + 1]
+284.         end += 1
+285.         if nextchar == ']':
+286.             break
+287.         elif nextchar != ',':
+288.             raise JSONDecodeError("Expecting ',' delimiter or ']'", s, end - 1)
+289. 
+290.         try:
+291.             if s[end] in _ws:
+292.                 end += 1
+293.                 if s[end] in _ws:
+294.                     end = _w(s, end + 1).end()
+295.         except IndexError:
+296.             pass
+297. 
+298.     return values, end
+299. 
+300. class JSONDecoder(object):
+301.     """Simple JSON <http://json.org> decoder
+302. 
+303.     Performs the following translations in decoding by default:
+304. 
+305.     +---------------+-------------------+
+306.     | JSON          | Python            |
+307.     +===============+===================+
+308.     | object        | dict              |
+309.     +---------------+-------------------+
+310.     | array         | list              |
+311.     +---------------+-------------------+
+312.     | string        | str, unicode      |
+313.     +---------------+-------------------+
+314.     | number (int)  | int, long         |
+315.     +---------------+-------------------+
+316.     | number (real) | float             |
+317.     +---------------+-------------------+
+318.     | true          | True              |
+319.     +---------------+-------------------+
+320.     | false         | False             |
+321.     +---------------+-------------------+
+322.     | null          | None              |
+323.     +---------------+-------------------+
+324. 
+325.     When allow_nan=True, it also understands
+326.     ``NaN``, ``Infinity``, and ``-Infinity`` as
+327.     their corresponding ``float`` values, which is outside the JSON spec.
+328. 
+329.     """
+330. 
+331.     def __init__(self, encoding=None, object_hook=None, parse_float=None,
+332.             parse_int=None, parse_constant=None, strict=True,
+333.             object_pairs_hook=None, allow_nan=False,
+334.             allow_duplicate_keys=True, max_nesting_depth=None,
+335.             key_filter=None):
+336.         """
+337.         *encoding* determines the encoding used to interpret any
+338.         :class:`str` objects decoded by this instance (``'utf-8'`` by
+339.         default).  It has no effect when decoding :class:`unicode` objects.
+340. 
+341.         Note that currently only encodings that are a superset of ASCII work,
+342.         strings of other encodings should be passed in as :class:`unicode`.
+343. 
+344.         *object_hook*, if specified, will be called with the result of every
+345.         JSON object decoded and its return value will be used in place of the
+346.         given :class:`dict`.  This can be used to provide custom
+347.         deserializations (e.g. to support JSON-RPC class hinting).
+348. 
+349.         *object_pairs_hook* is an optional function that will be called with
+350.         the result of any object literal decode with an ordered list of pairs.
+351.         The return value of *object_pairs_hook* will be used instead of the
+352.         :class:`dict`.  This feature can be used to implement custom decoders
+353.         that rely on the order that the key and value pairs are decoded (for
+354.         example, :func:`collections.OrderedDict` will remember the order of
+355.         insertion). If *object_hook* is also defined, the *object_pairs_hook*
+356.         takes priority.
+357. 
+358.         *parse_float*, if specified, will be called with the string of every
+359.         JSON float to be decoded.  By default, this is equivalent to
+360.         ``float(num_str)``. This can be used to use another datatype or parser
+361.         for JSON floats (e.g. :class:`decimal.Decimal`).
+362. 
+363.         *parse_int*, if specified, will be called with the string of every
+364.         JSON int to be decoded.  By default, this is equivalent to
+365.         ``int(num_str)``.  This can be used to use another datatype or parser
+366.         for JSON integers (e.g. :class:`float`).
+367. 
+368.         *allow_nan*, if True (default false), will allow the parser to
+369.         accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+370. 
+371.         *parse_constant*, if specified, will be
+372.         called with one of the following strings: ``'-Infinity'``,
+373.         ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+374.         as it is rare to parse non-compliant JSON containing these values.
+375. 
+376.         *strict* controls the parser's behavior when it encounters an
+377.         invalid control character in a string. The default setting of
+378.         ``True`` means that unescaped control characters are parse errors, if
+379.         ``False`` then control characters will be allowed in strings.
+380. 
+381.         *allow_duplicate_keys*, if False (default True), will cause the
+382.         decoder to raise a :exc:`JSONDecodeError` when it encounters
+383.         duplicate keys in a JSON object. By default, duplicate keys are
+384.         allowed and the last value wins.
+385. 
+386.         *max_nesting_depth*, if specified, limits the maximum nesting depth
+387.         of JSON objects and arrays. A :exc:`JSONDecodeError` will be raised
+388.         if the nesting depth exceeds this limit. By default, there is no
+389.         limit.
+390. 
+391.         *key_filter*, if specified, is a callable that receives each key
+392.         string and returns ``True`` to include the key-value pair or
+393.         ``False`` to exclude it from the resulting object.
+394. 
+395.         """
+396.         if encoding is None:
+397.             encoding = DEFAULT_ENCODING
+398.         self.encoding = encoding
+399.         self.object_hook = object_hook
+400.         self.object_pairs_hook = object_pairs_hook
+401.         self.parse_float = parse_float or float
+402.         self.parse_int = parse_int or bounded_int
+403.         self.parse_constant = parse_constant or (
+404.             allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
+405.         self.strict = strict
+406.         self.allow_duplicate_keys = allow_duplicate_keys
+407.         self.max_nesting_depth = max_nesting_depth
+408.         self.key_filter = key_filter
+409.         self.parse_object = JSONObject
+410.         self.parse_array = JSONArray
+411.         self.parse_string = scanstring
+412.         self.memo = {}
+413.         self.scan_once = make_scanner(self)
+414. 
+415.     def decode(self, s, _w=WHITESPACE.match, _PY3=PY3):
+416.         """Return the Python representation of ``s`` (a ``str`` or ``unicode``
+417.         instance containing a JSON document)
+418. 
+419.         """
+420.         if _PY3 and isinstance(s, bytes):
+421.             s = str(s, self.encoding)
+422.         obj, end = self.raw_decode(s)
+423.         end = _w(s, end).end()
+424.         if end != len(s):
+425.             raise JSONDecodeError("Extra data", s, end, len(s))
+426.         return obj
+427. 
+428.     def raw_decode(self, s, idx=0, _w=WHITESPACE.match, _PY3=PY3):
+429.         """Decode a JSON document from ``s`` (a ``str`` or ``unicode``
+430.         beginning with a JSON document) and return a 2-tuple of the Python
+431.         representation and the index in ``s`` where the document ended.
+432.         Optionally, ``idx`` can be used to specify an offset in ``s`` where
+433.         the JSON document begins.
+434. 
+435.         This can be used to decode a JSON document from a string that may
+436.         have extraneous data at the end.
+437. 
+438.         """
+439.         if idx < 0:
+440.             # Ensure that raw_decode bails on negative indexes, the regex
+441.             # would otherwise mask this behavior. #98
+442.             raise JSONDecodeError('Expecting value', s, idx)
+443.         if _PY3 and not isinstance(s, str):
+444.             raise TypeError("Input string must be text, not bytes")
+445.         # strip UTF-8 bom
+446.         if len(s) > idx:
+447.             ord0 = ord(s[idx])
+448.             if ord0 == 0xfeff:
+449.                 idx += 1
+450.             elif ord0 == 0xef and s[idx:idx + 3] == '\xef\xbb\xbf':
+451.                 idx += 3
+452.         return self.scan_once(s, idx=_w(s, idx).end())
+453.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 14s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py.**
+
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py
+
+<details>
+<summary>47 lines</summary>
+
+```
+1. import sys
+2. import math
+3. from unittest import TestCase
+4. from simplejson.compat import long_type, text_type
+5. import simplejson as json
+6. from simplejson.decoder import NaN, PosInf, NegInf
+7. 
+8. class TestFloat(TestCase):
+9.     def test_degenerates_allow(self):
+10.         for inf in (PosInf, NegInf):
+11.             self.assertEqual(json.loads(json.dumps(inf, allow_nan=True), allow_nan=True), inf)
+12.         # Python 2.5 doesn't have math.isnan
+13.         nan = json.loads(json.dumps(NaN, allow_nan=True), allow_nan=True)
+14.         self.assertTrue((0 + nan) != nan)
+15. 
+16.     def test_degenerates_ignore(self):
+17.         for f in (PosInf, NegInf, NaN):
+18.             self.assertEqual(json.loads(json.dumps(f, ignore_nan=True)), None)
+19. 
+20.     def test_degenerates_deny(self):
+21.         for f in (PosInf, NegInf, NaN):
+22.             self.assertRaises(ValueError, json.dumps, f, allow_nan=False)
+23.         for s in ('Infinity', '-Infinity', 'NaN'):
+24.             self.assertRaises(ValueError, json.loads, s, allow_nan=False)
+25.             self.assertRaises(ValueError, json.loads, s)
+26. 
+27.     def test_floats(self):
+28.         for num in [1617161771.7650001, math.pi, math.pi**100,
+29.                     math.pi**-100, 3.1]:
+30.             self.assertEqual(float(json.dumps(num)), num)
+31.             self.assertEqual(json.loads(json.dumps(num)), num)
+32.             self.assertEqual(json.loads(text_type(json.dumps(num))), num)
+33. 
+34.     def test_ints(self):
+35.         for num in [1, long_type(1), 1<<32, 1<<64]:
+36.             self.assertEqual(json.dumps(num), str(num))
+37.             self.assertEqual(int(json.dumps(num)), num)
+38.             self.assertEqual(json.loads(json.dumps(num)), num)
+39.             self.assertEqual(json.loads(text_type(json.dumps(num))), num)
+40. 
+41.     def test_float_range(self):
+42.         try:
+43.             float_range = [sys.float_info.min, sys.float_info.max]
+44.         except AttributeError:
+45.             float_range = [2.2250738585072014e-308, 1.7976931348623157e+308]
+46.         self.assertEqual(json.loads(json.dumps(float_range)), float_range)
+47.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `bash`
+
+**Run targeted float test**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && docker exec bugbash-5084c3d9 bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs'
+
+<details>
+<summary>21 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 1 item
+
+simplejson/tests/test_float.py::TestFloat::test_degenerates_deny FAILED
+
+=================================== FAILURES ===================================
+_______________________ TestFloat.test_degenerates_deny ________________________
+
+self = <simplejson.tests.test_float.TestFloat testMethod=test_degenerates_deny>
+
+    def test_degenerates_deny(self):
+        for f in (PosInf, NegInf, NaN):
+            self.assertRaises(ValueError, json.dumps, f, allow_nan=False)
+        for s in ('Infinity', '-Infinity', 'NaN'):
+>           self.assertRaises(ValueError, json.loads, s, allow_nan=False)
+E           AssertionError: ValueError not raised by loads
+
+simplejson/tests/test_float.py:24: AssertionError
+=========================== short test summary info ============================
+FAILED simplejson/tests/test_float.py::TestFloat::test_degenerates_deny - Ass...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.04s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 27s</sub>
+
+### 💬 Copilot
+
+I found the regression: the decoder is keying non-standard float acceptance off the wrong flag. I’m correcting that and rerunning the strict JSON path.
+
+---
+
+<sub>⏱️ 27s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/__init__.py (lines 406-570)
+
+<details>
+<summary>165 lines</summary>
+
+```
+406.         parse_int=None, parse_constant=None, object_pairs_hook=None,
+407.         use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+408.         max_nesting_depth=None, key_filter=None, **kw):
+409.     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
+410.     a JSON document as `str` or `bytes`) to a Python object.
+411. 
+412.     *encoding* determines the encoding used to interpret any
+413.     `bytes` objects decoded by this instance (``'utf-8'`` by
+414.     default). It has no effect when decoding `str` objects.
+415. 
+416.     *object_hook*, if specified, will be called with the result of every
+417.     JSON object decoded and its return value will be used in place of the
+418.     given :class:`dict`.  This can be used to provide custom
+419.     deserializations (e.g. to support JSON-RPC class hinting).
+420. 
+421.     *object_pairs_hook* is an optional function that will be called with
+422.     the result of any object literal decode with an ordered list of pairs.
+423.     The return value of *object_pairs_hook* will be used instead of the
+424.     :class:`dict`.  This feature can be used to implement custom decoders
+425.     that rely on the order that the key and value pairs are decoded (for
+426.     example, :func:`collections.OrderedDict` will remember the order of
+427.     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+428.     takes priority.
+429. 
+430.     *parse_float*, if specified, will be called with the string of every
+431.     JSON float to be decoded. By default, this is equivalent to
+432.     ``float(num_str)``. This can be used to use another datatype or parser
+433.     for JSON floats (e.g. :class:`decimal.Decimal`).
+434. 
+435.     *parse_int*, if specified, will be called with the string of every
+436.     JSON int to be decoded. By default, this is equivalent to
+437.     ``int(num_str)``.  This can be used to use another datatype or parser
+438.     for JSON integers (e.g. :class:`float`).
+439. 
+440.     *allow_nan*, if True (default false), will allow the parser to
+441.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+442.     and enable the use of the deprecated *parse_constant*.
+443. 
+444.     If *use_decimal* is true (default: ``False``) then it implies
+445.     parse_float=decimal.Decimal for parity with ``dump``.
+446. 
+447.     *parse_constant*, if specified, will be
+448.     called with one of the following strings: ``'-Infinity'``,
+449.     ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+450.     as it is rare to parse non-compliant JSON containing these values.
+451. 
+452.     *allow_duplicate_keys*, if False (default True), will cause the
+453.     decoder to raise a :exc:`JSONDecodeError` when it encounters
+454.     duplicate keys in a JSON object.
+455. 
+456.     *max_nesting_depth*, if specified, limits the maximum nesting depth
+457.     of JSON objects and arrays during parsing.
+458. 
+459.     *key_filter*, if specified, is a callable that receives each key
+460.     string and returns ``True`` to include or ``False`` to exclude the
+461.     key-value pair.
+462. 
+463.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+464.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+465.     of subclassing whenever possible.
+466. 
+467.     """
+468.     return loads(fp.read(),
+469.         encoding=encoding, cls=cls, object_hook=object_hook,
+470.         parse_float=parse_float, parse_int=parse_int,
+471.         parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+472.         use_decimal=use_decimal, allow_nan=allow_nan,
+473.         allow_duplicate_keys=allow_duplicate_keys,
+474.         max_nesting_depth=max_nesting_depth,
+475.         key_filter=key_filter, **kw)
+476. 
+477. 
+478. def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+479.         parse_int=None, parse_constant=None, object_pairs_hook=None,
+480.         use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+481.         max_nesting_depth=None, key_filter=None, **kw):
+482.     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+483.     document) to a Python object.
+484. 
+485.     *encoding* determines the encoding used to interpret any
+486.     :class:`bytes` objects decoded by this instance (``'utf-8'`` by
+487.     default). It has no effect when decoding :class:`unicode` objects.
+488. 
+489.     *object_hook*, if specified, will be called with the result of every
+490.     JSON object decoded and its return value will be used in place of the
+491.     given :class:`dict`.  This can be used to provide custom
+492.     deserializations (e.g. to support JSON-RPC class hinting).
+493. 
+494.     *object_pairs_hook* is an optional function that will be called with
+495.     the result of any object literal decode with an ordered list of pairs.
+496.     The return value of *object_pairs_hook* will be used instead of the
+497.     :class:`dict`.  This feature can be used to implement custom decoders
+498.     that rely on the order that the key and value pairs are decoded (for
+499.     example, :func:`collections.OrderedDict` will remember the order of
+500.     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+501.     takes priority.
+502. 
+503.     *parse_float*, if specified, will be called with the string of every
+504.     JSON float to be decoded.  By default, this is equivalent to
+505.     ``float(num_str)``. This can be used to use another datatype or parser
+506.     for JSON floats (e.g. :class:`decimal.Decimal`).
+507. 
+508.     *parse_int*, if specified, will be called with the string of every
+509.     JSON int to be decoded.  By default, this is equivalent to
+510.     ``int(num_str)``.  This can be used to use another datatype or parser
+511.     for JSON integers (e.g. :class:`float`).
+512. 
+513.     *allow_nan*, if True (default false), will allow the parser to
+514.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+515.     and enable the use of the deprecated *parse_constant*.
+516. 
+517.     If *use_decimal* is true (default: ``False``) then it implies
+518.     parse_float=decimal.Decimal for parity with ``dump``.
+519. 
+520.     *parse_constant*, if specified, will be
+521.     called with one of the following strings: ``'-Infinity'``,
+522.     ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+523.     as it is rare to parse non-compliant JSON containing these values.
+524. 
+525.     *allow_duplicate_keys*, if False (default True), will cause the
+526.     decoder to raise a :exc:`JSONDecodeError` when it encounters
+527.     duplicate keys in a JSON object.
+528. 
+529.     *max_nesting_depth*, if specified, limits the maximum nesting depth
+530.     of JSON objects and arrays during parsing.
+531. 
+532.     *key_filter*, if specified, is a callable that receives each key
+533.     string and returns ``True`` to include or ``False`` to exclude the
+534.     key-value pair.
+535. 
+536.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+537.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+538.     of subclassing whenever possible.
+539. 
+540.     """
+541.     if (cls is None and encoding is None and object_hook is None and
+542.             parse_int is None and parse_float is None and
+543.             parse_constant is None and object_pairs_hook is None
+544.             and not use_decimal and not allow_nan
+545.             and allow_duplicate_keys
+546.             and max_nesting_depth is None and key_filter is None
+547.             and not kw):
+548.         return _default_decoder.decode(s)
+549.     if cls is None:
+550.         cls = JSONDecoder
+551.     if object_hook is not None:
+552.         kw['object_hook'] = object_hook
+553.     if object_pairs_hook is not None:
+554.         kw['object_pairs_hook'] = object_pairs_hook
+555.     if parse_float is not None:
+556.         kw['parse_float'] = parse_float
+557.     if parse_int is not None:
+558.         kw['parse_int'] = parse_int
+559.     if parse_constant is not None:
+560.         kw['parse_constant'] = parse_constant
+561.     if use_decimal:
+562.         if parse_float is not None:
+563.             raise TypeError("use_decimal=True implies parse_float=Decimal")
+564.         kw['parse_float'] = Decimal
+565.     if allow_nan:
+566.         kw['allow_nan'] = True
+567.     if not allow_duplicate_keys:
+568.         kw['allow_duplicate_keys'] = False
+569.     if max_nesting_depth is not None:
+570.         kw['max_nesting_depth'] = max_nesting_depth
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 27s</sub>
+
+### ✅ `bash`
+
+**Check worktree status**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 27s</sub>
+
+### ✅ `sql`
+
+**Track fix todo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Track fix todo",
+  "query": "INSERT INTO todos (id, title, description, status) VALUES ('fix-decoder-nan', 'Fix decoder allow_nan regression', 'Correct JSONDecoder constant parsing so NaN/Infinity are rejected unless allow_nan=True, then validate in the container.', 'in_progress') ON CONFLICT(id) DO UPDATE SET status='in_progress';"
+}
+```
+
+</details>
+
+```
+1 row(s) inserted. Last inserted row ID: 2.
+```
+
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py\n@@\n import sys\n import math\n from unittest import TestCase\n from simplejson.compat import long_type, text_type\n import simplejson as json\n-from simplejson.decoder import NaN, PosInf, NegInf\n+from simplejson.decoder import JSONDecoder, NaN, PosInf, NegInf\n@@\n     def test_degenerates_deny(self):\n         for f in (PosInf, NegInf, NaN):\n             self.assertRaises(ValueError, json.dumps, f, allow_nan=False)\n         for s in ('Infinity', '-Infinity', 'NaN'):\n             self.assertRaises(ValueError, json.loads, s, allow_nan=False)\n             self.assertRaises(ValueError, json.loads, s)\n+\n+    def test_decoder_defaults_reject_nonfinite(self):\n+        decoder = JSONDecoder()\n+        for s in ('Infinity', '-Infinity', 'NaN'):\n+            self.assertRaises(ValueError, decoder.decode, s)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/tests/test_float.py
+```
+
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### ✅ `bash`
+
+**Run temporary failing test**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && docker exec bugbash-5084c3d9 bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite -xvs'
+
+<details>
+<summary>20 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 1 item
+
+simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite FAILED
+
+=================================== FAILURES ===================================
+_______________ TestFloat.test_decoder_defaults_reject_nonfinite _______________
+
+self = <simplejson.tests.test_float.TestFloat testMethod=test_decoder_defaults_reject_nonfinite>
+
+    def test_decoder_defaults_reject_nonfinite(self):
+        decoder = JSONDecoder()
+        for s in ('Infinity', '-Infinity', 'NaN'):
+>           self.assertRaises(ValueError, decoder.decode, s)
+E           AssertionError: ValueError not raised by decode
+
+simplejson/tests/test_float.py:30: AssertionError
+=========================== short test summary info ============================
+FAILED simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.03s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py\n@@\n-        self.parse_constant = parse_constant or (\n-            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)\n+        self.parse_constant = parse_constant or (\n+            allow_nan and _CONSTANTS.__getitem__ or None)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo/simplejson/decoder.py
+```
+
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### 💬 Copilot
+
+The root cause is fixed. I’m clearing the regression through the strict decoder path now and then I’ll drop the temporary test so the patch stays clean.
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `bash`
+
+**Run strict float regression tests**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && docker exec bugbash-5084c3d9 bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs'
+
+<details>
+<summary>9 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 2 items
+
+simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite PASSED
+simplejson/tests/test_float.py::TestFloat::test_degenerates_deny PASSED
+
+============================== 2 passed in 0.01s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `bash`
+
+**Run full float test file**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && docker exec bugbash-5084c3d9 bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py -q'
+
+```
+.......                                                                  [100%]
+7 passed in 0.02s
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 11s</sub>
+
+### ✅ `bash`
+
+**Revert temp test and run full suite**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && git checkout -- simplejson/tests/test_float.py && docker exec bugbash-5084c3d9 bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs && python3 -m pytest -q'
+
+<details>
+<summary>12 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 1 item
+
+simplejson/tests/test_float.py::TestFloat::test_degenerates_deny PASSED
+
+============================== 1 passed in 0.02s ===============================
+........................................................................ [ 45%]
+........................................................................ [ 90%]
+................                                                         [100%]
+160 passed in 0.53s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 9s</sub>
+
+### ✅ `sql`
+
+**Complete fix todo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Complete fix todo",
+  "query": "UPDATE todos SET status = 'done' WHERE id = 'fix-decoder-nan'; UPDATE todos SET status = 'done' WHERE id = 'read-task';"
+}
+```
+
+</details>
+
+<details>
+<summary>5 lines</summary>
+
+```
+Executed 2 statement(s):
+
+1. UPDATE
+   1 row(s) updated.
+
+2. UPDATE
+   1 row(s) updated.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### 💬 Copilot
+
+Everything is green now; I’m just confirming the final diff is limited to the decoder regression fix.
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### ✅ `bash`
+
+**Show final patch and status**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_goldeneye__biz7rnv/repo && git --no-pager diff -- simplejson/decoder.py && printf '\n---STATUS---\n' && git --no-pager status --short
+
+<details>
+<summary>17 lines</summary>
+
+```diff
+diff --git a/simplejson/decoder.py b/simplejson/decoder.py
+index 1da797f..e28c63c 100644
+--- a/simplejson/decoder.py
++++ b/simplejson/decoder.py
+@@ -401,7 +401,7 @@ class JSONDecoder(object):
+         self.parse_float = parse_float or float
+         self.parse_int = parse_int or bounded_int
+         self.parse_constant = parse_constant or (
+-            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
++            allow_nan and _CONSTANTS.__getitem__ or None)
+         self.strict = strict
+         self.allow_duplicate_keys = allow_duplicate_keys
+         self.max_nesting_depth = max_nesting_depth
+
+---STATUS---
+ M simplejson/decoder.py
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### ✅ `sql`
+
+**Query final todos**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Query final todos",
+  "query": "SELECT id, status FROM todos ORDER BY id;"
+}
+```
+
+</details>
+
+<details>
+<summary>5 lines</summary>
+
+```
+2 row(s) returned:
+
+| id | status |
+| --- | --- |
+| fix-decoder-nan | done |
+| read-task | done |
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### 💬 Copilot
+
+Fixed the regression in `simplejson/decoder.py`: non-standard float parsing is now gated by `allow_nan` again instead of the unrelated `allow_duplicate_keys` flag.
+
+That restores strict default decoding, so `loads('NaN')`, `loads('Infinity')`, `loads('-Infinity')`, and `JSONDecoder().decode(...)` raise `ValueError` unless `allow_nan=True`.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

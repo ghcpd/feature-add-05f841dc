@@ -1,0 +1,1182 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `4037a733-6d1d-4d5a-b386-eb65d2c1d84f`  
+> - **Started:** 4/13/2026, 5:48:51 AM  
+> - **Duration:** 1m 30s  
+> - **Exported:** 4/13/2026, 5:50:21 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_fa08ee30.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 5s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task instructions first, then I’ll inspect the relevant code and make the requested change end to end.
+
+---
+
+<sub>⏱️ 5s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_fa08ee30.txt.**
+
+/tmp/prompt_fa08ee30.txt
+
+<details>
+<summary>69 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: simplejson/simplejson
+7. - Local repo: /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo  (read & edit files here)
+8. - Docker container: bugbash-42688f8e  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. After upgrading to the latest version of simplejson, my application is suddenly accepting NaN, Infinity, and -Infinity as valid JSON values, even though I never enabled that behavior.
+12. 
+13. Previously, `simplejson.loads('NaN')` would raise a ValueError, which is the correct behavior according to the JSON specification. Now it silently returns `nan` (a Python float). Same thing happens with `Infinity` and `-Infinity`.
+14. 
+15. I also tried explicitly passing `allow_nan=False` to `loads()`, which should definitely reject these values, but it still parses them without any error.
+16. 
+17. This is a pretty serious issue for us because we rely on the strict default behavior to validate incoming JSON data from external APIs. We don't want non-standard float values sneaking into our data pipeline.
+18. 
+19. I thought maybe it was some kind of configuration caching issue, so I tried creating a fresh `JSONDecoder()` instance with no arguments and calling `decode('NaN')` on it, and that also returns `nan` instead of raising an error.
+20. 
+21. To reproduce:
+22. ```python
+23. import simplejson as json
+24. 
+25. # This should raise ValueError but doesn't anymore
+26. result = json.loads('NaN')
+27. print(result)  # prints: nan
+28. 
+29. # This should also raise ValueError but doesn't
+30. result = json.loads('Infinity', allow_nan=False)
+31. print(result)  # prints: inf
+32. ```
+33. 
+34. I'm running Python 3.11 on Linux. I wonder if this is related to some recent changes to the decoder? It feels like some internal flag got flipped somewhere. Maybe a dependency update changed something?
+35. 
+36. The behavior with `allow_nan=True` seems fine - it correctly accepts NaN/Infinity in that case, which is expected. It's just that the default (reject) behavior is completely broken.
+37. 
+38. ## Setup (if needed)
+39. ```bash
+40. docker exec bugbash-42688f8e bash -c "cd /repo && pip install -e ."
+41. ```
+42. 
+43. ## Testing
+44. Files are bind-mounted — edits in /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo are immediately visible
+45. in the container. No sync step is needed.
+46. ```bash
+47. docker exec bugbash-42688f8e bash -c "cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs"
+48. ```
+49. 
+50. ## Workflow
+51. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo.
+52. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+53. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+54.    - The test should FAIL on the current code and PASS after your fix.
+55.    - Run the test to confirm it fails.
+56. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo.
+57. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+58.    docker exec bugbash-42688f8e bash -c "cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs"
+59. 6. **Iterate** until all tests pass.
+60. 7. **Remove Your Verification Test**: Revert ALL test changes.
+61.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo to revert each test file.
+62. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo && git diff` to output the final patch
+63.    (bug fix only, no test additions).
+64. 
+65. IMPORTANT:
+66. - Only modify files necessary to fix the bug.
+67. - The verification test is for development only — remove it before the final patch.
+68. - Ensure ALL existing tests still pass.
+69.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue details. Next I’m tracing the decoder path and running the targeted baseline test before touching code.
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "allow_nan|parse_constant|NaN|Infinity|_CONSTANTS",
+  "path": "/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo",
+  "output_mode": "content",
+  "glob": "simplejson/**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>79 lines</summary>
+
+```
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:33:    parse_constant = context.parse_constant
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:86:        elif parse_constant and nextchar == 'N' and string[idx:idx + 3] == 'NaN':
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:87:            return parse_constant('NaN'), idx + 3
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:88:        elif parse_constant and nextchar == 'I' and string[idx:idx + 8] == 'Infinity':
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:89:            return parse_constant('Infinity'), idx + 8
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:90:        elif parse_constant and nextchar == '-' and string[idx:idx + 9] == '-Infinity':
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:91:            return parse_constant('-Infinity'), idx + 9
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:146:                 check_circular=True, allow_nan=False, sort_keys=False,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:167:        If allow_nan is true (default: False), then out of range float
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:169:        their JavaScript equivalents (NaN, Infinity, -Infinity)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:230:        this will override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:237:        self.allow_nan = allow_nan
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:333:        def floatstr(o, allow_nan=self.allow_nan, ignore_nan=self.ignore_nan,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:340:                text = 'NaN'
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:342:                text = 'Infinity'
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:344:                text = '-Infinity'
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:353:            elif not allow_nan:
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:367:                self.skipkeys, self.allow_nan, key_memo, self.use_decimal,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:36:NaN, PosInf, NegInf = _floatconstants()
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:38:_CONSTANTS = {
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:39:    '-Infinity': NegInf,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:40:    'Infinity': PosInf,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:41:    'NaN': NaN,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:325:    When allow_nan=True, it also understands
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:326:    ``NaN``, ``Infinity``, and ``-Infinity`` as
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:332:            parse_int=None, parse_constant=None, strict=True,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:333:            object_pairs_hook=None, allow_nan=False,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:368:        *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:369:        accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:371:        *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:372:        called with one of the following strings: ``'-Infinity'``,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:373:        ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:403:        self.parse_constant = parse_constant or (
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:404:            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:159:         allow_nan=False, cls=None, indent=None, separators=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:176:    If *allow_nan* is true (default: ``False``), then out of range ``float``
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:178:    their JavaScript equivalents (``NaN``, ``Infinity``, ``-Infinity``)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:237:    override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:247:        check_circular and not allow_nan and
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:261:            check_circular=check_circular, allow_nan=allow_nan, indent=indent,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:281:          allow_nan=False, cls=None, indent=None, separators=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:301:    If *allow_nan* is true (default: ``False``), then out of range ``float``
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:303:    their JavaScript equivalents (``NaN``, ``Infinity``, ``-Infinity``)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:363:    override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:373:        check_circular and not allow_nan and
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:387:        check_circular=check_circular, allow_nan=allow_nan, indent=indent,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:406:        parse_int=None, parse_constant=None, object_pairs_hook=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:407:        use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:440:    *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:441:    accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:442:    and enable the use of the deprecated *parse_constant*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:447:    *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:448:    called with one of the following strings: ``'-Infinity'``,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:449:    ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:471:        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:472:        use_decimal=use_decimal, allow_nan=allow_nan,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:479:        parse_int=None, parse_constant=None, object_pairs_hook=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:480:        use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:513:    *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:514:    accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:515:    and enable the use of the deprecated *parse_constant*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:520:    *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:521:    called with one of the following strings: ``'-Infinity'``,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:522:    ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:543:            parse_constant is None and object_pairs_hook is None
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:544:            and not use_decimal and not allow_nan
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:559:    if parse_constant is not None:
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:560:        kw['parse_constant'] = parse_constant
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:565:    if allow_nan:
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:566:        kw['allow_nan'] = True
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_speedups.py:93:        self.assertRaises(ZeroDivisionError, test, 'allow_nan')
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:6:from simplejson.decoder import NaN, PosInf, NegInf
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:11:            self.assertEqual(json.loads(json.dumps(inf, allow_nan=True), allow_nan=True), inf)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:13:        nan = json.loads(json.dumps(NaN, allow_nan=True), allow_nan=True)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:17:        for f in (PosInf, NegInf, NaN):
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:21:        for f in (PosInf, NegInf, NaN):
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:22:            self.assertRaises(ValueError, json.dumps, f, allow_nan=False)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:23:        for s in ('Infinity', '-Infinity', 'NaN'):
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:24:            self.assertRaises(ValueError, json.loads, s, allow_nan=False)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `bash`
+
+**Run baseline float test**
+
+$ docker exec bugbash-42688f8e bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs'
+
+<details>
+<summary>21 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 1 item
+
+simplejson/tests/test_float.py::TestFloat::test_degenerates_deny FAILED
+
+=================================== FAILURES ===================================
+_______________________ TestFloat.test_degenerates_deny ________________________
+
+self = <simplejson.tests.test_float.TestFloat testMethod=test_degenerates_deny>
+
+    def test_degenerates_deny(self):
+        for f in (PosInf, NegInf, NaN):
+            self.assertRaises(ValueError, json.dumps, f, allow_nan=False)
+        for s in ('Infinity', '-Infinity', 'NaN'):
+>           self.assertRaises(ValueError, json.loads, s, allow_nan=False)
+E           AssertionError: ValueError not raised by loads
+
+simplejson/tests/test_float.py:24: AssertionError
+=========================== short test summary info ============================
+FAILED simplejson/tests/test_float.py::TestFloat::test_degenerates_deny - Ass...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.04s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### 💬 Copilot
+
+The regression is already visible in the existing suite, and the decoder path has a suspicious `allow_duplicate_keys`/`allow_nan` mix-up. I’m reading the surrounding code now to confirm whether that’s the whole bug and whether the C speedups path needs the same treatment.
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py.**
+
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py (lines 360-415)
+
+<details>
+<summary>56 lines</summary>
+
+```
+360.         ``float(num_str)``. This can be used to use another datatype or parser
+361.         for JSON floats (e.g. :class:`decimal.Decimal`).
+362. 
+363.         *parse_int*, if specified, will be called with the string of every
+364.         JSON int to be decoded.  By default, this is equivalent to
+365.         ``int(num_str)``.  This can be used to use another datatype or parser
+366.         for JSON integers (e.g. :class:`float`).
+367. 
+368.         *allow_nan*, if True (default false), will allow the parser to
+369.         accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+370. 
+371.         *parse_constant*, if specified, will be
+372.         called with one of the following strings: ``'-Infinity'``,
+373.         ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+374.         as it is rare to parse non-compliant JSON containing these values.
+375. 
+376.         *strict* controls the parser's behavior when it encounters an
+377.         invalid control character in a string. The default setting of
+378.         ``True`` means that unescaped control characters are parse errors, if
+379.         ``False`` then control characters will be allowed in strings.
+380. 
+381.         *allow_duplicate_keys*, if False (default True), will cause the
+382.         decoder to raise a :exc:`JSONDecodeError` when it encounters
+383.         duplicate keys in a JSON object. By default, duplicate keys are
+384.         allowed and the last value wins.
+385. 
+386.         *max_nesting_depth*, if specified, limits the maximum nesting depth
+387.         of JSON objects and arrays. A :exc:`JSONDecodeError` will be raised
+388.         if the nesting depth exceeds this limit. By default, there is no
+389.         limit.
+390. 
+391.         *key_filter*, if specified, is a callable that receives each key
+392.         string and returns ``True`` to include the key-value pair or
+393.         ``False`` to exclude it from the resulting object.
+394. 
+395.         """
+396.         if encoding is None:
+397.             encoding = DEFAULT_ENCODING
+398.         self.encoding = encoding
+399.         self.object_hook = object_hook
+400.         self.object_pairs_hook = object_pairs_hook
+401.         self.parse_float = parse_float or float
+402.         self.parse_int = parse_int or bounded_int
+403.         self.parse_constant = parse_constant or (
+404.             allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
+405.         self.strict = strict
+406.         self.allow_duplicate_keys = allow_duplicate_keys
+407.         self.max_nesting_depth = max_nesting_depth
+408.         self.key_filter = key_filter
+409.         self.parse_object = JSONObject
+410.         self.parse_array = JSONArray
+411.         self.parse_string = scanstring
+412.         self.memo = {}
+413.         self.scan_once = make_scanner(self)
+414. 
+415.     def decode(self, s, _w=WHITESPACE.match, _PY3=PY3):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py (lines 530-575)
+
+<details>
+<summary>46 lines</summary>
+
+```
+530.     of JSON objects and arrays during parsing.
+531. 
+532.     *key_filter*, if specified, is a callable that receives each key
+533.     string and returns ``True`` to include or ``False`` to exclude the
+534.     key-value pair.
+535. 
+536.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+537.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+538.     of subclassing whenever possible.
+539. 
+540.     """
+541.     if (cls is None and encoding is None and object_hook is None and
+542.             parse_int is None and parse_float is None and
+543.             parse_constant is None and object_pairs_hook is None
+544.             and not use_decimal and not allow_nan
+545.             and allow_duplicate_keys
+546.             and max_nesting_depth is None and key_filter is None
+547.             and not kw):
+548.         return _default_decoder.decode(s)
+549.     if cls is None:
+550.         cls = JSONDecoder
+551.     if object_hook is not None:
+552.         kw['object_hook'] = object_hook
+553.     if object_pairs_hook is not None:
+554.         kw['object_pairs_hook'] = object_pairs_hook
+555.     if parse_float is not None:
+556.         kw['parse_float'] = parse_float
+557.     if parse_int is not None:
+558.         kw['parse_int'] = parse_int
+559.     if parse_constant is not None:
+560.         kw['parse_constant'] = parse_constant
+561.     if use_decimal:
+562.         if parse_float is not None:
+563.             raise TypeError("use_decimal=True implies parse_float=Decimal")
+564.         kw['parse_float'] = Decimal
+565.     if allow_nan:
+566.         kw['allow_nan'] = True
+567.     if not allow_duplicate_keys:
+568.         kw['allow_duplicate_keys'] = False
+569.     if max_nesting_depth is not None:
+570.         kw['max_nesting_depth'] = max_nesting_depth
+571.     if key_filter is not None:
+572.         kw['key_filter'] = key_filter
+573.     return cls(encoding=encoding, **kw).decode(s)
+574. 
+575.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py.**
+
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py (lines 1-120)
+
+<details>
+<summary>109 lines</summary>
+
+```
+1. """JSON token scanner
+2. """
+3. import re
+4. from .errors import JSONDecodeError
+5. from .compat import is_gil_enabled
+6. 
+7. def _import_c_make_scanner():
+8.     if not is_gil_enabled():
+9.         return None
+10.     try:
+11.         from ._speedups import make_scanner
+12.         return make_scanner
+13.     except ImportError:
+14.         return None
+15. c_make_scanner = _import_c_make_scanner()
+16. 
+17. __all__ = ['make_scanner', 'JSONDecodeError']
+18. 
+19. NUMBER_RE = re.compile(
+20.     r'(-?(?:0|[1-9]\d*))(\.\d+)?([eE][-+]?\d+)?',
+21.     (re.VERBOSE | re.MULTILINE | re.DOTALL))
+22. 
+23. 
+24. def py_make_scanner(context):
+25.     parse_object = context.parse_object
+26.     parse_array = context.parse_array
+27.     parse_string = context.parse_string
+28.     match_number = NUMBER_RE.match
+29.     encoding = context.encoding
+30.     strict = context.strict
+31.     parse_float = context.parse_float
+32.     parse_int = context.parse_int
+33.     parse_constant = context.parse_constant
+34.     object_hook = context.object_hook
+35.     object_pairs_hook = context.object_pairs_hook
+36.     memo = context.memo
+37.     allow_duplicate_keys = getattr(context, 'allow_duplicate_keys', True)
+38.     max_nesting_depth = getattr(context, 'max_nesting_depth', None)
+39.     key_filter = getattr(context, 'key_filter', None)
+40. 
+41.     def _scan_once(string, idx, _current_depth=0):
+42.         errmsg = 'Expecting value'
+43.         try:
+44.             nextchar = string[idx]
+45.         except IndexError:
+46.             raise JSONDecodeError(errmsg, string, idx)
+47. 
+48.         if nextchar == '"':
+49.             return parse_string(string, idx + 1, encoding, strict)
+50.         elif nextchar == '{':
+51.             _next_depth = _current_depth + 1
+52.             if max_nesting_depth is not None and _next_depth > max_nesting_depth:
+53.                 raise JSONDecodeError(
+54.                     "Maximum nesting depth exceeded (limit: %d)" % max_nesting_depth,
+55.                     string, idx)
+56.             return parse_object(
+57.                 (string, idx + 1), encoding, strict,
+58.                 lambda s, i: _scan_once(s, i, _next_depth),
+59.                 object_hook, object_pairs_hook, memo,
+60.                 allow_duplicate_keys, key_filter)
+61.         elif nextchar == '[':
+62.             _next_depth = _current_depth + 1
+63.             if max_nesting_depth is not None and _next_depth > max_nesting_depth:
+64.                 raise JSONDecodeError(
+65.                     "Maximum nesting depth exceeded (limit: %d)" % max_nesting_depth,
+66.                     string, idx)
+67.             return parse_array(
+68.                 (string, idx + 1),
+69.                 lambda s, i: _scan_once(s, i, _next_depth),
+70.                 max_nesting_depth, _next_depth)
+71.         elif nextchar == 'n' and string[idx:idx + 4] == 'null':
+72.             return None, idx + 4
+73.         elif nextchar == 't' and string[idx:idx + 4] == 'true':
+74.             return True, idx + 4
+75.         elif nextchar == 'f' and string[idx:idx + 5] == 'false':
+76.             return False, idx + 5
+77. 
+78.         m = match_number(string, idx)
+79.         if m is not None:
+80.             integer, frac, exp = m.groups()
+81.             if frac or exp:
+82.                 res = parse_float(integer + (frac or '') + (exp or ''))
+83.             else:
+84.                 res = parse_int(integer)
+85.             return res, m.end()
+86.         elif parse_constant and nextchar == 'N' and string[idx:idx + 3] == 'NaN':
+87.             return parse_constant('NaN'), idx + 3
+88.         elif parse_constant and nextchar == 'I' and string[idx:idx + 8] == 'Infinity':
+89.             return parse_constant('Infinity'), idx + 8
+90.         elif parse_constant and nextchar == '-' and string[idx:idx + 9] == '-Infinity':
+91.             return parse_constant('-Infinity'), idx + 9
+92.         else:
+93.             raise JSONDecodeError(errmsg, string, idx)
+94. 
+95.     def scan_once(string, idx):
+96.         if idx < 0:
+97.             # Ensure the same behavior as the C speedup, otherwise
+98.             # this would work for *some* negative string indices due
+99.             # to the behavior of __getitem__ for strings. #98
+100.             raise JSONDecodeError('Expecting value', string, idx)
+101.         try:
+102.             return _scan_once(string, idx)
+103.         finally:
+104.             memo.clear()
+105. 
+106.     return scan_once
+107. 
+108. make_scanner = c_make_scanner or py_make_scanner
+109.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py.**
+
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py (lines 1-80)
+
+<details>
+<summary>47 lines</summary>
+
+```
+1. import sys
+2. import math
+3. from unittest import TestCase
+4. from simplejson.compat import long_type, text_type
+5. import simplejson as json
+6. from simplejson.decoder import NaN, PosInf, NegInf
+7. 
+8. class TestFloat(TestCase):
+9.     def test_degenerates_allow(self):
+10.         for inf in (PosInf, NegInf):
+11.             self.assertEqual(json.loads(json.dumps(inf, allow_nan=True), allow_nan=True), inf)
+12.         # Python 2.5 doesn't have math.isnan
+13.         nan = json.loads(json.dumps(NaN, allow_nan=True), allow_nan=True)
+14.         self.assertTrue((0 + nan) != nan)
+15. 
+16.     def test_degenerates_ignore(self):
+17.         for f in (PosInf, NegInf, NaN):
+18.             self.assertEqual(json.loads(json.dumps(f, ignore_nan=True)), None)
+19. 
+20.     def test_degenerates_deny(self):
+21.         for f in (PosInf, NegInf, NaN):
+22.             self.assertRaises(ValueError, json.dumps, f, allow_nan=False)
+23.         for s in ('Infinity', '-Infinity', 'NaN'):
+24.             self.assertRaises(ValueError, json.loads, s, allow_nan=False)
+25.             self.assertRaises(ValueError, json.loads, s)
+26. 
+27.     def test_floats(self):
+28.         for num in [1617161771.7650001, math.pi, math.pi**100,
+29.                     math.pi**-100, 3.1]:
+30.             self.assertEqual(float(json.dumps(num)), num)
+31.             self.assertEqual(json.loads(json.dumps(num)), num)
+32.             self.assertEqual(json.loads(text_type(json.dumps(num))), num)
+33. 
+34.     def test_ints(self):
+35.         for num in [1, long_type(1), 1<<32, 1<<64]:
+36.             self.assertEqual(json.dumps(num), str(num))
+37.             self.assertEqual(int(json.dumps(num)), num)
+38.             self.assertEqual(json.loads(json.dumps(num)), num)
+39.             self.assertEqual(json.loads(text_type(json.dumps(num))), num)
+40. 
+41.     def test_float_range(self):
+42.         try:
+43.             float_range = [sys.float_info.min, sys.float_info.max]
+44.         except AttributeError:
+45.             float_range = [2.2250738585072014e-308, 1.7976931348623157e+308]
+46.         self.assertEqual(json.loads(json.dumps(float_range)), float_range)
+47.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### 💬 Copilot
+
+The Python decoder root cause is confirmed: `allow_duplicate_keys` is incorrectly controlling `parse_constant`, so strict decoding always enables NaN/Infinity unless duplicate keys are disabled. I’m checking the C extension for the same wiring before patching.
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo**
+
+"simplejson/**/*.{c,h,py}" in /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo
+
+<details>
+<summary>42 matches</summary>
+
+```
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/ordered_dict.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/raw_json.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tool.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/compat.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/errors.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_scanstring.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/__init__.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_speedups.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_for_json.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_bigint_as_string.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_errors.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_recursion.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_item_sort_key.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_raw_json.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_decimal.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_separators.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_pass2.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_decode.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_pass1.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_subclass.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_check_circular.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_fail.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_indent.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_pass3.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_bitsize_int_as_string.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_unicode.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_iterable.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_tuple.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_str_subclass.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_dump.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_default.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_encode_for_html.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_tool.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/_cibw_runner.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_namedtuple.py
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_encode_basestring_ascii.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "allow_duplicate_keys|allow_nan|parse_constant",
+  "path": "/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo",
+  "output_mode": "content",
+  "glob": "simplejson/**/*.{c,h,py}",
+  "-n": true,
+  "head_limit": 300
+}
+```
+
+</details>
+
+<details>
+<summary>88 lines</summary>
+
+```
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:146:                 check_circular=True, allow_nan=False, sort_keys=False,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:167:        If allow_nan is true (default: False), then out of range float
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:230:        this will override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:237:        self.allow_nan = allow_nan
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:333:        def floatstr(o, allow_nan=self.allow_nan, ignore_nan=self.ignore_nan,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:353:            elif not allow_nan:
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/encoder.py:367:                self.skipkeys, self.allow_nan, key_memo, self.use_decimal,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:159:         allow_nan=False, cls=None, indent=None, separators=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:176:    If *allow_nan* is true (default: ``False``), then out of range ``float``
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:237:    override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:247:        check_circular and not allow_nan and
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:261:            check_circular=check_circular, allow_nan=allow_nan, indent=indent,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:281:          allow_nan=False, cls=None, indent=None, separators=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:301:    If *allow_nan* is true (default: ``False``), then out of range ``float``
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:363:    override *allow_nan*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:373:        check_circular and not allow_nan and
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:387:        check_circular=check_circular, allow_nan=allow_nan, indent=indent,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:406:        parse_int=None, parse_constant=None, object_pairs_hook=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:407:        use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:440:    *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:442:    and enable the use of the deprecated *parse_constant*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:447:    *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:452:    *allow_duplicate_keys*, if False (default True), will cause the
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:471:        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:472:        use_decimal=use_decimal, allow_nan=allow_nan,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:473:        allow_duplicate_keys=allow_duplicate_keys,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:479:        parse_int=None, parse_constant=None, object_pairs_hook=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:480:        use_decimal=False, allow_nan=False, allow_duplicate_keys=True,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:513:    *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:515:    and enable the use of the deprecated *parse_constant*.
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:520:    *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:525:    *allow_duplicate_keys*, if False (default True), will cause the
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:543:            parse_constant is None and object_pairs_hook is None
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:544:            and not use_decimal and not allow_nan
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:545:            and allow_duplicate_keys
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:559:    if parse_constant is not None:
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:560:        kw['parse_constant'] = parse_constant
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:565:    if allow_nan:
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:566:        kw['allow_nan'] = True
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:567:    if not allow_duplicate_keys:
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/__init__.py:568:        kw['allow_duplicate_keys'] = False
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:158:    PyObject *parse_constant;
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:169:    {"parse_constant", T_OBJECT, offsetof(PyScannerObject, parse_constant), READONLY, "parse_constant"},
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:1367:    Py_VISIT(s->parse_constant);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:1384:    Py_CLEAR(s->parse_constant);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:1882:_parse_constant(PyScannerObject *s, PyObject *pystr, PyObject *constant, Py_ssize_t idx, Py_ssize_t *next_idx_ptr)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:1891:    Returns the result of parse_constant
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:1894:    if (s->parse_constant == Py_None) {
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:1899:    /* rval = parse_constant(constant) */
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:1900:    rval = PyObject_CallOneArg(s->parse_constant, constant);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2201:                rval = _parse_constant(s, pystr, JSON_NaN, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2209:                rval = _parse_constant(s, pystr, JSON_Infinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2217:                rval = _parse_constant(s, pystr, JSON_NegInfinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2320:                rval = _parse_constant(s, pystr, JSON_NaN, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2335:                rval = _parse_constant(s, pystr, JSON_Infinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2351:                rval = _parse_constant(s, pystr, JSON_NegInfinity, idx, next_idx_ptr);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2485:    s->parse_constant = PyObject_GetAttrString(ctx, "parse_constant");
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2486:    if (s->parse_constant == NULL)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2553:        "allow_nan",
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2569:    PyObject *item_separator, *sort_keys, *skipkeys, *allow_nan, *key_memo;
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2577:        &sort_keys, &skipkeys, &allow_nan, &key_memo, &use_decimal,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/_speedups.c:2622:    is_true = PyObject_IsTrue(allow_nan);
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:33:    parse_constant = context.parse_constant
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:37:    allow_duplicate_keys = getattr(context, 'allow_duplicate_keys', True)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:60:                allow_duplicate_keys, key_filter)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:86:        elif parse_constant and nextchar == 'N' and string[idx:idx + 3] == 'NaN':
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:87:            return parse_constant('NaN'), idx + 3
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:88:        elif parse_constant and nextchar == 'I' and string[idx:idx + 8] == 'Infinity':
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:89:            return parse_constant('Infinity'), idx + 8
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:90:        elif parse_constant and nextchar == '-' and string[idx:idx + 9] == '-Infinity':
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/scanner.py:91:            return parse_constant('-Infinity'), idx + 9
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:158:        object_pairs_hook, memo=None, allow_duplicate_keys=True,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:168:    seen_keys = set() if not allow_duplicate_keys else None
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:325:    When allow_nan=True, it also understands
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:332:            parse_int=None, parse_constant=None, strict=True,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:333:            object_pairs_hook=None, allow_nan=False,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:334:            allow_duplicate_keys=True, max_nesting_depth=None,
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:368:        *allow_nan*, if True (default false), will allow the parser to
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:371:        *parse_constant*, if specified, will be
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:381:        *allow_duplicate_keys*, if False (default True), will cause the
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:403:        self.parse_constant = parse_constant or (
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:404:            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py:406:        self.allow_duplicate_keys = allow_duplicate_keys
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:11:            self.assertEqual(json.loads(json.dumps(inf, allow_nan=True), allow_nan=True), inf)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:13:        nan = json.loads(json.dumps(NaN, allow_nan=True), allow_nan=True)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:22:            self.assertRaises(ValueError, json.dumps, f, allow_nan=False)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py:24:            self.assertRaises(ValueError, json.loads, s, allow_nan=False)
+/tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_speedups.py:93:        self.assertRaises(ZeroDivisionError, test, 'allow_nan')
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### 💬 Copilot
+
+I only need one code change, but I’m checking the worktree first so I can safely use the temporary test-and-revert workflow the prompt asks for.
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `bash`
+
+**Check git worktree status**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo && git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### 💬 Copilot
+
+I’ve confirmed the temp test can be added and reverted cleanly. I’m adding a narrow reproducer now so the failure is explicit before the fix.
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py\n@@\n class TestFloat(TestCase):\n     def test_degenerates_allow(self):\n         for inf in (PosInf, NegInf):\n             self.assertEqual(json.loads(json.dumps(inf, allow_nan=True), allow_nan=True), inf)\n         # Python 2.5 doesn't have math.isnan\n         nan = json.loads(json.dumps(NaN, allow_nan=True), allow_nan=True)\n         self.assertTrue((0 + nan) != nan)\n \n+    def test_decoder_defaults_reject_nonfinite(self):\n+        decoder = json.JSONDecoder()\n+        for s in ('Infinity', '-Infinity', 'NaN'):\n+            self.assertRaises(ValueError, decoder.decode, s)\n+\n     def test_degenerates_ignore(self):\n         for f in (PosInf, NegInf, NaN):\n             self.assertEqual(json.loads(json.dumps(f, ignore_nan=True)), None)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/tests/test_float.py
+```
+
+
+---
+
+<sub>⏱️ 53s</sub>
+
+### ✅ `bash`
+
+**Run temporary reproducer test**
+
+$ docker exec bugbash-42688f8e bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite -xvs'
+
+<details>
+<summary>20 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 1 item
+
+simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite FAILED
+
+=================================== FAILURES ===================================
+_______________ TestFloat.test_decoder_defaults_reject_nonfinite _______________
+
+self = <simplejson.tests.test_float.TestFloat testMethod=test_decoder_defaults_reject_nonfinite>
+
+    def test_decoder_defaults_reject_nonfinite(self):
+        decoder = json.JSONDecoder()
+        for s in ('Infinity', '-Infinity', 'NaN'):
+>           self.assertRaises(ValueError, decoder.decode, s)
+E           AssertionError: ValueError not raised by decode
+
+simplejson/tests/test_float.py:19: AssertionError
+=========================== short test summary info ============================
+FAILED simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.03s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 56s</sub>
+
+### 💬 Copilot
+
+The reproducer fails exactly as expected. I’m applying the one-line decoder fix now; the bug is that non-finite constants were being enabled by `allow_duplicate_keys` instead of `allow_nan`.
+
+---
+
+<sub>⏱️ 56s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py\n@@\n-        self.parse_constant = parse_constant or (\n-            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)\n+        self.parse_constant = parse_constant or (\n+            allow_nan and _CONSTANTS.__getitem__ or None)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo/simplejson/decoder.py
+```
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `bash`
+
+**Run focused float tests**
+
+$ docker exec bugbash-42688f8e bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs'
+
+<details>
+<summary>9 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 2 items
+
+simplejson/tests/test_float.py::TestFloat::test_decoder_defaults_reject_nonfinite PASSED
+simplejson/tests/test_float.py::TestFloat::test_degenerates_deny PASSED
+
+============================== 2 passed in 0.02s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 8s</sub>
+
+### 💬 Copilot
+
+The focused cases are fixed. I’m running the full existing test suite now so the final patch isn’t relying on a narrow pass.
+
+---
+
+<sub>⏱️ 1m 9s</sub>
+
+### ✅ `bash`
+
+**Run full pytest suite**
+
+$ docker exec bugbash-42688f8e bash -lc 'cd /repo && python3 -m pytest'
+
+<details>
+<summary>37 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0
+rootdir: /repo
+collected 161 items
+
+simplejson/tests/test_bigint_as_string.py ....                           [  2%]
+simplejson/tests/test_bitsize_int_as_string.py .......                   [  6%]
+simplejson/tests/test_check_circular.py ......                           [ 10%]
+simplejson/tests/test_decimal.py ......                                  [ 14%]
+simplejson/tests/test_decode.py ............                             [ 21%]
+simplejson/tests/test_default.py .                                       [ 22%]
+simplejson/tests/test_dump.py ..............                             [ 31%]
+simplejson/tests/test_encode_basestring_ascii.py ...                     [ 32%]
+simplejson/tests/test_encode_for_html.py ....                            [ 35%]
+simplejson/tests/test_errors.py .....                                    [ 38%]
+simplejson/tests/test_fail.py ...                                        [ 40%]
+simplejson/tests/test_float.py .......                                   [ 44%]
+simplejson/tests/test_for_json.py ...........                            [ 51%]
+simplejson/tests/test_indent.py ...                                      [ 53%]
+simplejson/tests/test_item_sort_key.py ...                               [ 55%]
+simplejson/tests/test_iterable.py ..                                     [ 56%]
+simplejson/tests/test_namedtuple.py ........                             [ 61%]
+simplejson/tests/test_pass1.py .                                         [ 62%]
+simplejson/tests/test_pass2.py .                                         [ 62%]
+simplejson/tests/test_pass3.py .                                         [ 63%]
+simplejson/tests/test_raw_json.py ....                                   [ 65%]
+simplejson/tests/test_recursion.py ...                                   [ 67%]
+simplejson/tests/test_scanstring.py .....                                [ 70%]
+simplejson/tests/test_separators.py .                                    [ 71%]
+simplejson/tests/test_speedups.py .......                                [ 75%]
+simplejson/tests/test_str_subclass.py .                                  [ 76%]
+simplejson/tests/test_subclass.py ..                                     [ 77%]
+simplejson/tests/test_tool.py ...                                        [ 79%]
+simplejson/tests/test_tuple.py ..                                        [ 80%]
+simplejson/tests/test_unicode.py ..................                      [ 91%]
+test_synthetic_2.py .............                                        [100%]
+
+============================= 161 passed in 0.54s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 16s</sub>
+
+### 💬 Copilot
+
+The fix is good. I’m removing the temporary reproducer now so the final patch is code-only, then I’ll rerun the suite on that clean diff and capture the final `git diff`.
+
+---
+
+<sub>⏱️ 1m 16s</sub>
+
+### ✅ `bash`
+
+**Revert temporary test file**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo && git checkout -- simplejson/tests/test_float.py
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 22s</sub>
+
+### ✅ `bash`
+
+**Run required test and full suite**
+
+$ docker exec bugbash-42688f8e bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_float.py::TestFloat::test_degenerates_deny -xvs && python3 -m pytest'
+
+<details>
+<summary>44 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+collecting ... collected 1 item
+
+simplejson/tests/test_float.py::TestFloat::test_degenerates_deny PASSED
+
+============================== 1 passed in 0.01s ===============================
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0
+rootdir: /repo
+collected 160 items
+
+simplejson/tests/test_bigint_as_string.py ....                           [  2%]
+simplejson/tests/test_bitsize_int_as_string.py .......                   [  6%]
+simplejson/tests/test_check_circular.py ......                           [ 10%]
+simplejson/tests/test_decimal.py ......                                  [ 14%]
+simplejson/tests/test_decode.py ............                             [ 21%]
+simplejson/tests/test_default.py .                                       [ 22%]
+simplejson/tests/test_dump.py ..............                             [ 31%]
+simplejson/tests/test_encode_basestring_ascii.py ...                     [ 33%]
+simplejson/tests/test_encode_for_html.py ....                            [ 35%]
+simplejson/tests/test_errors.py .....                                    [ 38%]
+simplejson/tests/test_fail.py ...                                        [ 40%]
+simplejson/tests/test_float.py ......                                    [ 44%]
+simplejson/tests/test_for_json.py ...........                            [ 51%]
+simplejson/tests/test_indent.py ...                                      [ 53%]
+simplejson/tests/test_item_sort_key.py ...                               [ 55%]
+simplejson/tests/test_iterable.py ..                                     [ 56%]
+simplejson/tests/test_namedtuple.py ........                             [ 61%]
+simplejson/tests/test_pass1.py .                                         [ 61%]
+simplejson/tests/test_pass2.py .                                         [ 62%]
+simplejson/tests/test_pass3.py .                                         [ 63%]
+simplejson/tests/test_raw_json.py ....                                   [ 65%]
+simplejson/tests/test_recursion.py ...                                   [ 67%]
+simplejson/tests/test_scanstring.py .....                                [ 70%]
+simplejson/tests/test_separators.py .                                    [ 71%]
+simplejson/tests/test_speedups.py .......                                [ 75%]
+simplejson/tests/test_str_subclass.py .                                  [ 76%]
+simplejson/tests/test_subclass.py ..                                     [ 77%]
+simplejson/tests/test_tool.py ...                                        [ 79%]
+simplejson/tests/test_tuple.py ..                                        [ 80%]
+simplejson/tests/test_unicode.py ..................                      [ 91%]
+test_synthetic_2.py .............                                        [100%]
+
+============================= 160 passed in 0.92s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 25s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_feature-add-05f841dc_gpt-5.4_x3xrhbf3/repo && git --no-pager diff
+
+<details>
+<summary>14 lines</summary>
+
+```diff
+diff --git a/simplejson/decoder.py b/simplejson/decoder.py
+index 1da797f..e28c63c 100644
+--- a/simplejson/decoder.py
++++ b/simplejson/decoder.py
+@@ -401,7 +401,7 @@ class JSONDecoder(object):
+         self.parse_float = parse_float or float
+         self.parse_int = parse_int or bounded_int
+         self.parse_constant = parse_constant or (
+-            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
++            allow_nan and _CONSTANTS.__getitem__ or None)
+         self.strict = strict
+         self.allow_duplicate_keys = allow_duplicate_keys
+         self.max_nesting_depth = max_nesting_depth
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 30s</sub>
+
+### 💬 Copilot
+
+Fixed the regression: `JSONDecoder` now only enables `NaN`/`Infinity` parsing when `allow_nan=True`.
+
+The bug was a one-line wiring mistake in `simplejson/decoder.py`: `parse_constant` was being gated by `allow_duplicate_keys` instead of `allow_nan`, which made strict decoding silently accept non-finite values by default. The final patch is:
+
+```diff
+diff --git a/simplejson/decoder.py b/simplejson/decoder.py
+index 1da797f..e28c63c 100644
+--- a/simplejson/decoder.py
++++ b/simplejson/decoder.py
+@@ -401,7 +401,7 @@ class JSONDecoder(object):
+         self.parse_float = parse_float or float
+         self.parse_int = parse_int or bounded_int
+         self.parse_constant = parse_constant or (
+-            allow_duplicate_keys and _CONSTANTS.__getitem__ or None)
++            allow_nan and _CONSTANTS.__getitem__ or None)
+         self.strict = strict
+         self.allow_duplicate_keys = allow_duplicate_keys
+         self.max_nesting_depth = max_nesting_depth
+```
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
